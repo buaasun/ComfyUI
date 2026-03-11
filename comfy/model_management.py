@@ -273,7 +273,8 @@ except:
 def is_oom(e):
     if isinstance(e, OOM_EXCEPTION):
         return True
-    if isinstance(e, torch.AcceleratorError) and getattr(e, 'error_code', None) == 2:
+    _AcceleratorError = getattr(torch, 'AcceleratorError', None)
+    if _AcceleratorError is not None and isinstance(e, _AcceleratorError) and getattr(e, 'error_code', None) == 2:
         discard_cuda_async_error()
         return True
     return False
@@ -1275,7 +1276,9 @@ def discard_cuda_async_error():
         b = torch.tensor([1], dtype=torch.uint8, device=get_torch_device())
         _ = a + b
         synchronize()
-    except torch.AcceleratorError:
+    except Exception as _accel_e:
+        if type(_accel_e).__name__ != 'AcceleratorError':
+            raise
         #Dump it! We already know about it from the synchronous return
         pass
 
