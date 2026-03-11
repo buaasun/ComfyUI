@@ -338,6 +338,19 @@ class UserManager():
 
             return web.FileResponse(path)
 
+        @routes.get("/userdata/{file:.+}")
+        async def getuserdata_subpath(request):
+            """Handle proxy-decoded paths like /userdata/workflows/foo.json"""
+            file = request.match_info.get("file", None)
+            if not file:
+                return web.Response(status=400)
+            path = self.get_request_user_filepath(request, file)
+            if not path:
+                return web.Response(status=403)
+            if not os.path.exists(path):
+                return web.Response(status=404)
+            return web.FileResponse(path)
+
         @routes.post("/userdata/{file}")
         async def post_userdata(request):
             """
